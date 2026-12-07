@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { BarChart3, Bell, BellOff, Download, RotateCcw, Zap } from 'lucide-preact';
+import { BarChart3, Bell, BellOff, Download, Moon, RotateCcw, Sun, Zap } from 'lucide-preact';
 import type { LiveState } from '../lib/live';
+import type { Theme } from '../lib/theme';
 import { CSV_EXPORT_URL } from '../lib/api';
 
 const LIVE_TEXT: Record<LiveState, string> = { live: 'Live', connecting: 'Connecting', offline: 'Offline, retrying' };
@@ -26,12 +27,14 @@ interface Props {
   onAnalytics: () => void;
   simulating: boolean;
   chime: boolean;
+  theme: Theme;
   onSimulate: () => void;
   onReseed: () => void;
   onChime: () => void;
+  onTheme: () => void;
 }
 
-export function TopBar({ live, exportQuery, overdue, onAnalytics, simulating, chime, onSimulate, onReseed, onChime }: Props) {
+export function TopBar({ live, exportQuery, overdue, onAnalytics, simulating, chime, theme, onSimulate, onReseed, onChime, onTheme }: Props) {
   return (
     <header class="bar">
       <a class="wordmark" href="/" aria-label="RoadIQ, reload the command center">RoadIQ</a>
@@ -57,6 +60,17 @@ export function TopBar({ live, exportQuery, overdue, onAnalytics, simulating, ch
         </button>
         <button type="button" id="btnAudioToggle" class="icon-btn" aria-pressed={chime} aria-label="Sound for new reports" title={chime ? 'Sound on' : 'Sound off'} onClick={onChime}>
           {chime ? <Bell size={18} aria-hidden="true" /> : <BellOff size={18} aria-hidden="true" />}
+        </button>
+        <button
+          type="button"
+          id="btnThemeToggle"
+          class="icon-btn"
+          aria-pressed={theme === 'dark'}
+          aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          onClick={onTheme}
+        >
+          {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
         </button>
       </div>
     </header>

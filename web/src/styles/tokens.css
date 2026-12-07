@@ -6,18 +6,38 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
   --color-error: oklch(52% 0.19 27); --color-success: oklch(50% 0.12 150);
+  --color-danger-ink: var(--color-error); --color-error-surface: var(--color-error); --color-on-error: var(--color-paper-2);
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
   --color-paper: oklch(96% 0.011 85); --color-paper-2: oklch(99.5% 0.005 85); --color-paper-3: oklch(92% 0.016 85);
-  --color-ink: oklch(18% 0.006 60); --color-ink-2: oklch(28% 0.008 60); --color-muted: oklch(44% 0.012 60); --color-rule: oklch(88% 0.013 85);
+  --color-ink: oklch(18% 0.006 60); --color-ink-2: oklch(28% 0.008 60); --color-muted: oklch(44% 0.012 60); --color-rule: oklch(88% 0.013 85); --color-rule-strong: var(--color-ink);
   --color-accent: oklch(70% 0.19 40); --color-accent-ink: oklch(18% 0.006 60); --color-accent-soft: oklch(91% 0.05 50); --color-focus: oklch(60% 0.19 40);
   --color-green: oklch(48% 0.11 150); --color-green-soft: oklch(92% 0.04 150);
   --color-contour: oklch(62% 0.07 58); --color-water: oklch(60% 0.05 232); --color-hedge: oklch(50% 0.1 150);
   --color-grid: oklch(90% 0.014 85); --color-grid-strong: oklch(85% 0.018 85); --color-sheet: oklch(99.3% 0.004 85);
+  --color-surface-ink: var(--color-ink); --color-on-surface-ink: var(--color-paper-2); --color-on-surface-ink-muted: var(--color-paper-3); --color-surface-ink-hover: var(--color-ink-2);
+  --color-badge-dark: var(--color-ink); --color-badge-dark-ink: var(--color-paper-2);
+  --color-btn-bevel: var(--color-sheet); --color-backdrop: color-mix(in oklab, var(--color-ink) 35%, transparent);
   --font-display: "Red Hat Display", "Red Hat Text", ui-sans-serif, sans-serif; --font-body: "Red Hat Text", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "Red Hat Mono", ui-monospace, monospace;
   --radius-card: 10px; --radius-entry: 14px; --radius-pill: 6px; --rule-hair: 1px;
   --shadow-card: 0 1px 2px oklch(18% 0.006 60 / 0.08), 0 14px 28px -16px oklch(18% 0.006 60 / 0.28);
   --shadow-lift: 0 1px 1px oklch(18% 0.006 60 / 0.1), 0 2px 4px -1px oklch(18% 0.006 60 / 0.1), 0 24px 44px -20px oklch(18% 0.006 60 / 0.42);
   --tracking-display: -0.035em; --display-weight: 600;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(16% 0.008 65); --color-paper-2: oklch(21% 0.009 65); --color-paper-3: oklch(26% 0.011 65);
+  --color-ink: oklch(93% 0.008 85); --color-ink-2: oklch(81% 0.010 85); --color-muted: oklch(66% 0.012 80); --color-rule: oklch(29% 0.011 65); --color-rule-strong: oklch(42% 0.013 70);
+  --color-accent: oklch(72% 0.18 40); --color-accent-ink: oklch(15% 0.008 60); --color-accent-soft: oklch(27% 0.055 42); --color-focus: oklch(74% 0.18 40);
+  --color-green: oklch(72% 0.13 150); --color-green-soft: oklch(25% 0.045 150); --color-success: oklch(72% 0.13 150);
+  --color-error: oklch(64% 0.19 27); --color-danger-ink: oklch(70% 0.19 27); --color-error-surface: oklch(46% 0.18 27); --color-on-error: oklch(98% 0.005 85);
+  --color-contour: oklch(68% 0.08 58); --color-water: oklch(68% 0.06 232); --color-hedge: oklch(64% 0.11 150);
+  --color-grid: oklch(25% 0.010 65); --color-grid-strong: oklch(30% 0.012 65); --color-sheet: oklch(24.5% 0.010 65);
+  --color-surface-ink: oklch(12.5% 0.008 65); --color-on-surface-ink: oklch(93% 0.008 85); --color-on-surface-ink-muted: oklch(68% 0.012 80); --color-surface-ink-hover: oklch(24% 0.010 65);
+  --color-badge-dark: oklch(34% 0.014 65); --color-badge-dark-ink: oklch(93% 0.008 85);
+  --color-btn-bevel: oklch(100% 0 0 / 0.06); --color-backdrop: oklch(5% 0.005 60 / 0.62);
+  --shadow-card: 0 1px 2px oklch(5% 0.005 60 / 0.45), 0 14px 28px -16px oklch(5% 0.005 60 / 0.72);
+  --shadow-lift: 0 1px 2px oklch(5% 0.005 60 / 0.5), 0 2px 6px -1px oklch(5% 0.005 60 / 0.5), 0 24px 44px -20px oklch(5% 0.005 60 / 0.85);
 }

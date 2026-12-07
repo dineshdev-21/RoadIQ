@@ -5,23 +5,28 @@ import L from '../lib/leaflet';
 import 'leaflet.heat';
 import 'leaflet.markercluster';
 import type { Alert } from '../lib/types';
+import type { Theme } from '../lib/theme';
 
 export const CORRIDOR_CENTER: [number, number] = [31.2505, 75.7112];
 const CORRIDOR_ZOOM = 13;
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services';
 const ESRI_CREDIT = '&copy; <a href="https://www.esri.com/">Esri</a>';
 
-type Basemap = 'light' | 'osm' | 'satellite';
+type Basemap = 'snap' | 'light' | 'dark' | 'osm' | 'satellite';
 
 function makeBasemap(kind: Basemap): L.Layer {
-  if (kind === 'osm') {
+  if (kind === 'snap' || kind === 'osm') {
     return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
     });
   }
-  const base = kind === 'satellite' ? 'World_Imagery' : 'Canvas/World_Light_Gray_Base';
-  const ref = kind === 'satellite' ? 'Canvas/World_Dark_Gray_Reference' : 'Canvas/World_Light_Gray_Reference';
+  const base = kind === 'satellite'
+    ? 'World_Imagery'
+    : kind === 'dark'
+      ? 'Canvas/World_Dark_Gray_Base'
+      : 'Canvas/World_Light_Gray_Base';
+  const ref = kind === 'light' ? 'Canvas/World_Light_Gray_Reference' : 'Canvas/World_Dark_Gray_Reference';
   return L.layerGroup([
     L.tileLayer(`${ESRI}/${base}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 16, attribution: `${ESRI_CREDIT}, OpenStreetMap contributors` }),
     L.tileLayer(`${ESRI}/${ref}/MapServer/tile/{z}/{y}/{x}`, { maxZoom: 16 }),
@@ -37,12 +42,13 @@ const pinKey = (a: Alert, open: boolean) =>
 function pinIcon(a: Alert, open: boolean) {
   const shape = SHAPES[a.anomaly_class] ?? 'square';
   const sev = Math.min(5, Math.max(1, Math.round(Number(a.severity_score)) || 1));
-  const cls = `pin pin--${shape} sev-${sev}${a.confirmation_count >= 3 ? ' pin--confirmed' : ''}${open ? ' is-open' : ''}`;
+  const hot = a.confirmation_count >= 3 || sev >= 5;
+  const cls = `pin pin--${shape} sev-${sev}${a.confirmation_count >= 3 ? ' pin--confirmed' : ''}${hot ? ' pin--pulse' : ''}${open ? ' is-open' : ''}`;
   return L.divIcon({
     html: `<span class="${cls}"><span>${sev}</span></span>`,
     className: 'pin-host',
-    iconSize: [28, 28],
-    iconAnchor: [14, 14],
+    iconSize: [30, 30],
+    iconAnchor: [15, 15],
   });
 }
 
@@ -52,17 +58,16 @@ function tooltipFor(a: Alert) {
   return el;
 }
 
-const cssVar = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-
 interface Props {
   alerts: Alert[];
   selectedId: string | null;
   focus: { lat: number; lon: number; n: number } | null;
+  theme: Theme;
   onSelect: (id: string) => void;
   children?: ComponentChildren;
 }
 
-export function MapPanel({ alerts, selectedId, focus, onSelect, children }: Props) {
+export function MapPanel({ alerts, selectedId, focus, theme, onSelect, children }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<L.Map | null>(null);
   const layer = useRef<L.MarkerClusterGroup | null>(null);
@@ -70,8 +75,12 @@ export function MapPanel({ alerts, selectedId, focus, onSelect, children }: Prop
   const heat = useRef<L.HeatLayer | null>(null);
   const onSelectRef = useRef(onSelect);
   onSelectRef.current = onSelect;
-  const [basemap, setBasemap] = useState<Basemap>('light');
-  const [heatOn, setHeatOn] = useState(false);
+  const [basemap, setBasemap] = useState<Basemap>('snap');
+  const [heatOn, setHeatOn] = useState(true);
+
+  useEffect(() => {
+    setBasemap((cur) => (cur === 'light' || cur === 'dark' ? (theme === 'dark' ? 'dark' : 'light') : cur));
+  }, [theme]);
 
   useEffect(() => {
     const m = L.map(el.current!, { center: CORRIDOR_CENTER, zoom: CORRIDOR_ZOOM, zoomControl: true, maxZoom: 18 });
@@ -85,8 +94,8 @@ export function MapPanel({ alerts, selectedId, focus, onSelect, children }: Prop
         return L.divIcon({
           html: `<span class="pin pin--cluster sev-${worst}"><span>${cluster.getChildCount()}</span></span>`,
           className: 'pin-host',
-          iconSize: [36, 36],
-          iconAnchor: [18, 18],
+          iconSize: [40, 40],
+          iconAnchor: [20, 20],
         });
       },
     }).addTo(m);
@@ -151,10 +160,16 @@ export function MapPanel({ alerts, selectedId, focus, onSelect, children }: Prop
     if (heat.current) heat.current.setLatLngs(points);
     else {
       heat.current = L.heatLayer(points, {
-        radius: 28,
-        blur: 18,
+        radius: 34,
+        blur: 24,
         maxZoom: 16,
-        gradient: { 0.2: cssVar('--sev-2'), 0.5: cssVar('--sev-3'), 0.8: cssVar('--sev-4'), 1: cssVar('--sev-5') },
+        gradient: {
+          0.15: '#22d3ee',
+          0.38: '#34d399',
+          0.62: '#facc15',
+          0.82: '#fb923c',
+          1.0: '#ef4444',
+        },
       }).addTo(m);
     }
   }, [alerts, heatOn]);
@@ -190,7 +205,9 @@ export function MapPanel({ alerts, selectedId, focus, onSelect, children }: Prop
         <label class="tool-select">
           <span class="visually-hidden">Map style</span>
           <select id="selectBasemap" value={basemap} onChange={(e) => setBasemap(e.currentTarget.value as Basemap)}>
+            <option value="snap">Snap Map</option>
             <option value="light">Light canvas</option>
+            <option value="dark">Dark canvas</option>
             <option value="osm">Street map</option>
             <option value="satellite">Satellite</option>
           </select>
@@ -205,7 +222,7 @@ export function MapPanel({ alerts, selectedId, focus, onSelect, children }: Prop
         </button>
       </div>
       <div class="map-stage">
-      <div id="roadMap" ref={el} class="map-canvas" role="region" aria-label="Map of reported road defects" />
+      <div id="roadMap" ref={el} class={`map-canvas${basemap === 'snap' ? ' map-canvas--snap' : ''}`} role="region" aria-label="Map of reported road defects" />
       <dl class="legend" aria-label="Map key">
         <div><dt><span class="key-swatch sev-5" aria-hidden="true" /></dt><dd>5 Critical</dd></div>
         <div><dt><span class="key-swatch sev-4" aria-hidden="true" /></dt><dd>4 High</dd></div>

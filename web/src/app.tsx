@@ -3,6 +3,7 @@ import type { Alert, LiveMessage } from './lib/types';
 import { fetchAlerts, reseedCorridor, triggerSimulation } from './lib/api';
 import { connectLive, type LiveState } from './lib/live';
 import { playChime } from './lib/chime';
+import { applyTheme, getInitialTheme, hasSavedTheme, type Theme } from './lib/theme';
 import { EMPTY_FILTERS, applyLive, byPriority, countAlerts, exportQuery, filtersFromSearch, filtersToSearch, matches, type Filters } from './lib/queue';
 import { TopBar } from './components/TopBar';
 import { StatStrip } from './components/StatStrip';
@@ -24,6 +25,7 @@ export function App() {
   const [focus, setFocus] = useState<{ lat: number; lon: number; n: number } | null>(null);
   const [live, setLive] = useState<LiveState>('connecting');
   const [chime, setChime] = useState(true);
+  const [theme, setTheme] = useState<Theme>(() => getInitialTheme());
   const [simulating, setSimulating] = useState(false);
   const [analytics, setAnalytics] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
@@ -71,6 +73,28 @@ export function App() {
     history.replaceState(null, '', `${location.pathname}${filtersToSearch(filters)}`);
   }, [filters]);
 
+  useEffect(() => {
+    applyTheme(theme, false);
+  }, [theme]);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => {
+      if (!hasSavedTheme()) setTheme(e.matches ? 'dark' : 'light');
+    };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  const toggleTheme = useCallback(() => {
+    setTheme((t) => {
+      const next: Theme = t === 'dark' ? 'light' : 'dark';
+      applyTheme(next, true);
+      return next;
+    });
+  }, []);
+
   const counts = useMemo(() => countAlerts(alerts), [alerts]);
   const rows = useMemo(() => alerts.filter((a) => matches(a, filters)).sort(byPriority), [alerts, filters]);
   const selected = useMemo(() => alerts.find((a) => a.event_id === selectedId) ?? null, [alerts, selectedId]);
@@ -103,7 +127,7 @@ export function App() {
   return (
     <div class="shell">
       <a class="skip" href="#incidentList">Skip to the repair queue</a>
-      <TopBar live={live} exportQuery={exportQuery(filters)} overdue={counts.overdue} onAnalytics={() => setAnalytics(true)} simulating={simulating} chime={chime} onSimulate={simulate} onReseed={reseed} onChime={() => setChime((c) => !c)} />
+      <TopBar live={live} exportQuery={exportQuery(filters)} overdue={counts.overdue} onAnalytics={() => setAnalytics(true)} simulating={simulating} chime={chime} theme={theme} onSimulate={simulate} onReseed={reseed} onChime={() => setChime((c) => !c)} onTheme={toggleTheme} />
       <StatStrip counts={counts} ready={load === 'ready'} />
       <main class="work">
         <Queue
@@ -119,7 +143,7 @@ export function App() {
           onRetry={() => loadAlerts()}
           onSelect={setSelectedId}
         />
-        <MapPanel alerts={rows} selectedId={selectedId} focus={focus} onSelect={setSelectedId}>
+        <MapPanel alerts={rows} selectedId={selectedId} focus={focus} theme={theme} onSelect={setSelectedId}>
           {selected && (
             <Inspector
               key={selected.event_id}
